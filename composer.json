@@ -1,0 +1,30 @@
+{
+    "name": "bramato/laravel-voice-agent",
+    "description": "SIP reception and authenticated voice briefings for Laravel.",
+    "type": "library",
+    "require": {
+        "php": "^8.3",
+        "amphp/websocket-client": "^2.0",
+        "ext-bcmath": "*",
+        "ext-mbstring": "*",
+        "laravel/framework": "^12.0 || ^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "phpunit/phpunit": "^11.5 || ^12.0"
+    },
+    "autoload": {
+        "psr-4": { "Bramato\\VoiceAgent\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "Bramato\\VoiceAgent\\Tests\\": "tests/" }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["Bramato\\VoiceAgent\\VoiceAgentServiceProvider"]
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}
