@@ -16,6 +16,10 @@ php artisan migrate
 
 In `config/voice-agent.php`, configure the carrier account, a line with its ingress account and at least one agent profile. Keep credentials in your application's environment or secret manager. Follow the [provider setup](docs/operations.md#configure-the-sip-line) and use `php artisan voice-agent:doctor` to check the database and workers. Outbound calling starts disabled and can be enabled after the line and recipients are configured.
 
+## Guided setup
+
+Use `POST /api/voice-agent/setup` to configure a tenant's line and agents from an app such as Nora. Each response describes the fields and actions for the current form. Follow the [setup API guide](docs/setup-api.md) to bind tenant authorization, render the forms and use the completed configuration.
+
 ## Request a call
 
 Call the facade in the application's authenticated tenant context. Use the ID of an authorized profile and the ID of a verified recipient. Persist an idempotency key for each user action.

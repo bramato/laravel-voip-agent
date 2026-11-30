@@ -63,6 +63,7 @@ final class Configuration
             'profile' => $profileId,
             'version' => (string) $profile['version'],
             'instructions' => $profile['instructions'],
+            'first_message' => $profile['first_message'] ?? null,
             'language' => $profile['language'] ?? 'it',
             'voice' => $profile['voice'] ?? $voice['voice'] ?? null,
             'model' => $profile['model'] ?? $voice['model'] ?? null,

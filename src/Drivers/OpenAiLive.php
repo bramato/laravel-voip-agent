@@ -139,10 +139,15 @@ final class OpenAiLive implements VoiceDriver
 
     private function session(array $config): array
     {
+        $instructions = $config['instructions'];
+        if (!empty($config['first_message']) && !empty($config['language'])) {
+            $instructions = 'Use the configured conversation language ('.$config['language'].").\n\n".$instructions;
+        }
+
         return [
             'type' => 'live',
             'model' => $config['model'],
-            'instructions' => $config['instructions'],
+            'instructions' => $instructions,
             'store' => false,
             'audio' => ['output' => ['voice' => $config['voice'] ?? 'marin']],
             'delegation' => [

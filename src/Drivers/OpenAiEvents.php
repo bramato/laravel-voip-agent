@@ -65,9 +65,9 @@ final class OpenAiEvents
             return;
         }
 
-        $text = $call->direction === 'inbound'
+        $text = Data::array($call->configuration)['first_message'] ?? ($call->direction === 'inbound'
             ? 'Buongiorno, sono l’assistente virtuale. Come posso aiutarla?'
-            : 'Buongiorno, sono l’assistente virtuale. La contatto per un aggiornamento.';
+            : 'Buongiorno, sono l’assistente virtuale. La contatto per un aggiornamento.');
         $socket->send([
             'type' => 'session.commentary.append', 'event_id' => 'greeting_'.$call->id,
             'delegation_id' => null, 'content' => $text,

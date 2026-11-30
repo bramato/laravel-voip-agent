@@ -12,6 +12,10 @@ use Bramato\VoiceAgent\Contracts\SidebandTransport;
 use Bramato\VoiceAgent\Contracts\TenantResolver;
 use Bramato\VoiceAgent\Contracts\VoiceConfigurationResolver;
 use Bramato\VoiceAgent\Drivers\AmpSideband;
+use Bramato\VoiceAgent\Setup\RuntimeConfiguration;
+use Bramato\VoiceAgent\Setup\RuntimeProfiles;
+use Bramato\VoiceAgent\Setup\SetupController;
+use Bramato\VoiceAgent\Setup\SetupStore;
 use Bramato\VoiceAgent\Support\ConfirmBriefing;
 use Bramato\VoiceAgent\Support\Data;
 use Bramato\VoiceAgent\Support\ElevenLabsTools;
@@ -37,6 +41,9 @@ final class VoiceAgentServiceProvider extends ServiceProvider
             $this->app->bind($contract, fn ($app) => $app->make($app['config']["voice-agent.contracts.$key"]));
         }
 
+        $this->app->singleton(SetupStore::class);
+        $this->app->extend(VoiceConfigurationResolver::class, fn ($base, $app) => new RuntimeConfiguration($base, $app->make(SetupStore::class)));
+        $this->app->extend(AgentProfileResolver::class, fn ($base, $app) => new RuntimeProfiles($base, $app->make(SetupStore::class)));
         $this->app->bindIf(SidebandTransport::class, AmpSideband::class);
         $this->app->bindIf(VoiceService::class);
     }
@@ -72,6 +79,9 @@ final class VoiceAgentServiceProvider extends ServiceProvider
 
     private function routes(): void
     {
+        Route::post('api/voice-agent/setup', SetupController::class)
+            ->middleware(config('voice-agent.setup.middleware', ['web', 'auth']))
+            ->name('voice-agent.setup');
         Route::prefix('webhooks/voice-agent')->group(function (): void {
             Route::post('openai/{account?}', [Inbox::class, 'openAi'])->name('voice-agent.webhook.openai');
             Route::post('elevenlabs/{account}', [Inbox::class, 'elevenLabs'])->name('voice-agent.webhook.elevenlabs');

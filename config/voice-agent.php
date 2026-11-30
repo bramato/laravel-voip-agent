@@ -21,7 +21,11 @@ return [
     'default_carrier_account' => 'platform-didww',
     'default_llm_account' => null,
     'shared_line' => null,
-    'outbound_enabled' => false,
+    'outbound_enabled' => env('VOICE_AGENT_OUTBOUND_ENABLED', false),
+    'setup' => [
+        'middleware' => ['web', 'auth'],
+        'public_url' => env('VOICE_AGENT_PUBLIC_URL'),
+    ],
     'global_concurrent_limit' => null,
     'policy' => [
         'timezone' => 'Europe/Rome',

@@ -3,6 +3,8 @@
 namespace Bramato\VoiceAgent\Commands;
 
 use Bramato\VoiceAgent\Contracts\VoiceConfigurationResolver;
+use Bramato\VoiceAgent\Setup\Installation;
+use Bramato\VoiceAgent\Setup\SetupStore;
 use Bramato\VoiceAgent\Support\Data;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -18,7 +20,12 @@ final class Doctor extends Command
 
     public function handle(VoiceConfigurationResolver $accounts): int
     {
-        $checks = $this->checkConfiguration($accounts);
+        try {
+            [$lines, $wizardAccounts] = $this->lines(app(SetupStore::class));
+        } catch (Throwable) {
+            [$lines, $wizardAccounts] = [config('voice-agent.lines', []), []];
+        }
+        $checks = $this->checkConfiguration($accounts, $lines);
         $checks['database migrations'] = $this->probe(fn () => array_reduce([
             'voice_calls', 'voice_events', 'voice_notifications', 'voice_tool_runs', 'voice_usage', 'voice_charge_events',
         ], fn (bool $ready, string $table) => $ready && DB::getSchemaBuilder()->hasTable($table), true));
@@ -27,9 +34,9 @@ final class Doctor extends Command
         $checks['general queue worker'] = $this->heartbeat('worker:'.config('voice-agent.queue'));
         $checks['scheduler'] = $this->heartbeat('scheduler-heartbeat');
 
-        $lines = config('voice-agent.lines', []);
         $voiceIds = array_filter(array_unique([
-            config('voice-agent.default_voice_account'),
+            config('voice-agent.lines', []) !== [] ? config('voice-agent.default_voice_account') : null,
+            ...$wizardAccounts,
             ...array_column(array_column($lines, 'ingress'), 'account'),
             ...array_column(config('voice-agent.tenants', []), 'voice_account'),
         ]));
@@ -45,10 +52,22 @@ final class Doctor extends Command
         return in_array(false, $checks, true) ? self::FAILURE : self::SUCCESS;
     }
 
-    private function checkConfiguration(VoiceConfigurationResolver $accounts): array
+    private function lines(SetupStore $setups): array
+    {
+        $lines = config('voice-agent.lines', []);
+        $accounts = [];
+        foreach ($setups->installations() as $row) {
+            $setup = new Installation($row, $setups->decode($row));
+            $lines[$setup->alias('line')] = $setup->line();
+            $accounts[] = $setup->alias('voice');
+        }
+
+        return [$lines, $accounts];
+    }
+
+    private function checkConfiguration(VoiceConfigurationResolver $accounts, array $lines): array
     {
         $checks = [];
-        $lines = config('voice-agent.lines', []);
         $checks['configured lines'] = $lines !== [];
         foreach (array_values($lines) as $index => $line) {
             $ingress = $line['ingress'] ?? [];

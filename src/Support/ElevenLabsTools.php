@@ -20,6 +20,7 @@ final class ElevenLabsTools
     {
         abort_if(strlen($request->getContent()) > 32 * 1024, 413);
         $config = $this->accounts->account('voice', $account);
+        $agent = $config['tool_agents'][$agent] ?? $agent;
         $secret = $config['tool_secrets'][$agent] ?? '';
         abort_unless(
             ($config['driver'] ?? null) === 'elevenlabs' && is_string($secret) && $secret !== ''
@@ -28,7 +29,9 @@ final class ElevenLabsTools
         );
 
         $body = json_decode($request->getContent(), true);
-        abort_unless(is_array($body) && is_array($body['arguments'] ?? null), 400);
+        abort_unless(is_array($body), 400);
+        $args = $body['arguments'] ?? ($tool === 'get_briefing' ? [] : null);
+        abort_unless(is_array($args), 400);
         $evidence = [
             'remote_id' => Data::identifier($body['conversation_id'] ?? null),
             'sip_id' => Data::identifier($body['sip_call_id'] ?? null),
@@ -42,7 +45,6 @@ final class ElevenLabsTools
         $call = $this->incoming->elevenLabs($account, $evidence, $evidence['called'] !== null);
         abort_unless($call, 404);
         $this->calls->apply($call->id, 'connected', $evidence);
-        $args = $body['arguments'];
         ksort($args);
         $invocation = Data::identifier($body['invocation_id'] ?? null) ?? Data::key($tool, Data::json($args));
 
